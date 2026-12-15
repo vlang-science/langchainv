@@ -326,6 +326,40 @@ fn test_react_agent_rejects_prompt_bound_below_minimum() {
 	assert false, 'expected undersized ReAct prompt bound to fail'
 }
 
+fn test_react_malformed_output_is_a_typed_parse_error() {
+	parse_react_output('Thought: nothing useful', 'output') or {
+		assert err is ParseError
+		assert err.msg().contains('neither a final answer nor an action')
+		return
+	}
+	assert false, 'expected malformed ReAct output to fail'
+}
+
+fn test_react_agent_recovers_malformed_output_through_parser_error_handler() {
+	mut state := &ReactFixtureModelState{
+		outputs: [
+			'Thought: I forgot the action format',
+			'Final Answer: recovered',
+		]
+	}
+	agent := new_react_agent(ReactFixtureModel{
+		state: state
+	}, [ReactEchoTool{}], ReactOptions{}) or { panic(err) }
+	mut executor := new_executor(agent, ExecutorOptions{
+		max_iterations:       3
+		parser_error_handler: new_parser_error_handler(fn (message string) string {
+			return 'That output was invalid (${message}). Use Action/Action Input or Final Answer.'
+		})
+	}) or { panic(err) }
+	mut ctx := context.background()
+	result := executor.call(mut ctx, {
+		'input': json2.Any('hello')
+	}) or { panic(err) }
+	assert (result['output'] or { panic('missing output') }) == json2.Any('recovered')
+	assert state.prompts.len == 2
+	assert state.prompts[1].contains('That output was invalid (ReAct output contains neither a final answer nor an action)')
+}
+
 fn test_react_agent_rejects_oversized_input_before_model_call() {
 	mut state := &ReactFixtureModelState{
 		outputs: ['Final Answer: done']

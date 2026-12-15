@@ -4,16 +4,19 @@ module agents
 import context
 import langchainv.llms
 import langchainv.schema
+import langchainv.security
 import langchainv.tools
 
 // OpenAIFunctionsAgentOptions configures the function-calling preset.
 pub struct OpenAIFunctionsAgentOptions {
 pub:
-	input_keys     []string = ['input']
-	output_key     string   = 'output'
-	system_prompt  string
-	extra_messages []schema.Message
-	call_options   llms.CallOptions
+	input_keys             []string = ['input']
+	output_key             string   = 'output'
+	system_prompt          string
+	extra_messages         []schema.Message
+	call_options           llms.CallOptions
+	strict_tool_validation bool
+	tool_policy            ?security.ToolCallPolicy
 }
 
 // OpenAIFunctionsAgent selects function calls through a provider-neutral model.
@@ -29,11 +32,13 @@ pub struct OpenAIFunctionsAgent {
 // instructions and before the current input.
 pub fn new_openai_functions_agent(model llms.Model, agent_tools []tools.Tool, options OpenAIFunctionsAgentOptions) !OpenAIFunctionsAgent {
 	implementation := new_tool_calling_agent(model, agent_tools, ToolCallingAgentOptions{
-		input_keys:     options.input_keys.clone()
-		output_key:     options.output_key
-		system_prompt:  options.system_prompt
-		extra_messages: options.extra_messages.clone()
-		call_options:   options.call_options
+		input_keys:             options.input_keys.clone()
+		output_key:             options.output_key
+		system_prompt:          options.system_prompt
+		extra_messages:         options.extra_messages.clone()
+		call_options:           options.call_options
+		strict_tool_validation: options.strict_tool_validation
+		tool_policy:            options.tool_policy
 	})!
 	return OpenAIFunctionsAgent{
 		implementation: implementation

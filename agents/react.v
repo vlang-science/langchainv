@@ -281,7 +281,9 @@ fn parse_react_output(output string, output_key string) !PlanResult {
 		if final_answer_first {
 			answer := output[answer_marker.index + answer_marker.value.len..].trim_space()
 			if find_react_marker(answer.to_lower(), 'action:') != none {
-				return error('ReAct output contains a final answer followed by another action')
+				return ParseError{
+					message: 'ReAct output contains a final answer followed by another action'
+				}
 			}
 			return react_finish(answer, output_key)
 		}
@@ -290,21 +292,29 @@ fn parse_react_output(output string, output_key string) !PlanResult {
 		after_action := action_index + 'action:'.len
 		remainder := lower_output[after_action..]
 		input_relative := find_react_marker(remainder, 'action input:') or {
-			return error('ReAct output has Action but no Action Input field')
+			return ParseError{
+				message: 'ReAct output has Action but no Action Input field'
+			}
 		}
 		if second_action := find_react_marker(remainder, 'action:') {
 			if second_action < input_relative {
-				return error('ReAct output has Action but no Action Input field')
+				return ParseError{
+					message: 'ReAct output has Action but no Action Input field'
+				}
 			}
 		}
 		input_index := after_action + input_relative
 		action_name := output[after_action..input_index].trim_space()
 		if action_name == '' {
-			return error('ReAct output has an empty Action field')
+			return ParseError{
+				message: 'ReAct output has an empty Action field'
+			}
 		}
 		mut action_input := output[input_index + 'action input:'.len..].trim_space()
 		if action_input == '' {
-			return error('ReAct output has an empty Action Input field')
+			return ParseError{
+				message: 'ReAct output has an empty Action Input field'
+			}
 		}
 		return PlanResult{
 			actions: [schema.AgentAction{
@@ -316,7 +326,9 @@ fn parse_react_output(output string, output_key string) !PlanResult {
 	}
 	if answer := parse_react_final_answer(output) {
 		if answer == '' {
-			return error('ReAct output has an empty Final Answer field')
+			return ParseError{
+				message: 'ReAct output has an empty Final Answer field'
+			}
 		}
 		mut return_values := map[string]json2.Any{}
 		return_values[output_key] = json2.Any(answer)
@@ -326,7 +338,9 @@ fn parse_react_output(output string, output_key string) !PlanResult {
 			}
 		}
 	}
-	return error('ReAct output contains neither a final answer nor an action')
+	return ParseError{
+		message: 'ReAct output contains neither a final answer nor an action'
+	}
 }
 
 fn parse_react_final_answer(output string) ?string {
@@ -383,7 +397,9 @@ fn find_react_marker(output string, marker string) ?int {
 
 fn react_finish(answer string, output_key string) !PlanResult {
 	if answer == '' {
-		return error('ReAct output has an empty Final Answer field')
+		return ParseError{
+			message: 'ReAct output has an empty Final Answer field'
+		}
 	}
 	mut return_values := map[string]json2.Any{}
 	return_values[output_key] = json2.Any(answer)

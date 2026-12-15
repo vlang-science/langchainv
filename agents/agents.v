@@ -33,6 +33,7 @@ pub:
 	max_iterations            int = default_max_iterations
 	return_intermediate_steps bool
 	handle_parsing_errors     bool
+	parser_error_handler      ?ParserErrorHandler
 	call_options              llms.CallOptions
 	memory                    ?schema.Memory
 	callbacks_handler         ?callbacks.Handler
@@ -44,6 +45,7 @@ pub struct Executor {
 	max_iterations            int = default_max_iterations
 	return_intermediate_steps bool
 	handle_parsing_errors     bool
+	parser_error_handler      ?ParserErrorHandler
 	call_options              llms.CallOptions
 	memory_store              ?schema.Memory
 	callbacks_handler         ?callbacks.Handler
@@ -61,6 +63,7 @@ pub fn new_executor(agent Agent, options ExecutorOptions) !Executor {
 		max_iterations:            options.max_iterations
 		return_intermediate_steps: options.return_intermediate_steps
 		handle_parsing_errors:     options.handle_parsing_errors
+		parser_error_handler:      options.parser_error_handler
 		call_options:              options.call_options
 		memory_store:              options.memory
 		callbacks_handler:         options.callbacks_handler
@@ -109,8 +112,8 @@ pub fn (executor Executor) call(mut ctx context.Context, values map[string]json2
 			return ctx_error
 		}
 		result := executor.agent.plan(mut ctx, steps, inputs, executor.call_options) or {
-			if executor.handle_parsing_errors {
-				steps << parsing_error_step(err.msg())
+			if observation := executor.parsing_error_recovery(err) {
+				steps << parsing_error_step(err.msg(), observation)
 				continue
 			}
 			return error('agent planning failed: ${err.msg()}')
@@ -166,21 +169,44 @@ pub fn (executor Executor) call(mut ctx context.Context, values map[string]json2
 const max_parsing_error_bytes = 1024
 const parsing_error_observation = 'Invalid or incomplete response. Respond with one Action and Action Input, or one Final Answer.'
 
-// parsing_error_step records a failed plan as a bounded synthetic step so the
-// next plan call can see what failed and correct its output format.
-fn parsing_error_step(message string) schema.AgentStep {
-	bounded := if message.len > max_parsing_error_bytes {
+// parsing_error_recovery returns the observation to feed back for a failed
+// plan, or none when the failure should end the run. A typed ParseError is
+// recoverable through a ParserErrorHandler; the legacy handle_parsing_errors
+// flag keeps recovering any plan error and uses the built-in repair prompt.
+fn (executor Executor) parsing_error_recovery(err IError) ?string {
+	if err is ParseError {
+		if handler := executor.parser_error_handler {
+			if formatter := handler.formatter {
+				return formatter(err.msg())
+			}
+			return err.msg()
+		}
+	}
+	if executor.handle_parsing_errors {
+		return parsing_error_observation
+	}
+	return none
+}
+
+fn bound_parsing_error(message string) string {
+	return if message.len > max_parsing_error_bytes {
 		message[..max_parsing_error_bytes]
 	} else {
 		message
 	}
+}
+
+// parsing_error_step records a failed plan as a bounded synthetic step so the
+// next plan call can see what failed and correct its output format.
+fn parsing_error_step(message string, observation string) schema.AgentStep {
+	bounded := bound_parsing_error(message)
 	return schema.AgentStep{
 		action:      schema.AgentAction{
 			tool:       '_invalid_output'
 			tool_input: bounded
 			log:        bounded
 		}
-		observation: parsing_error_observation
+		observation: bound_parsing_error(observation)
 	}
 }
 

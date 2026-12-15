@@ -392,8 +392,8 @@ fn (mut se StatefulExecutor) continue_run(mut ctx context.Context, mut state Age
 			return se.fail_run(mut ctx, mut state, ctx_err.msg())
 		}
 		result := se.executor.agent.plan(mut ctx, state.steps, state.inputs, se.executor.call_options) or {
-			if se.executor.handle_parsing_errors {
-				state.steps << parsing_error_step(err.msg())
+			if observation := se.executor.parsing_error_recovery(err) {
+				state.steps << parsing_error_step(err.msg(), observation)
 				state.iteration++
 				se.store.save(mut ctx, state)!
 				continue

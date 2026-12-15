@@ -15,10 +15,11 @@ provider requests.
 
 `new_openai_functions_agent` is a preset over the same provider-neutral model
 contract. Its default keys are `input` and `output`; configure other keys,
-system instructions, fixed extra messages, and model options through
-`OpenAIFunctionsAgentOptions`. Tool schemas come from each `ToolSpec`, so the
-preset preserves structured parameters instead of reducing every tool to a
-single string argument. Provider adapters must support function/tool calls.
+system instructions, fixed extra messages, model options, strict tool
+validation, and a tool-call policy through `OpenAIFunctionsAgentOptions`. Tool
+schemas come from each `ToolSpec`, so the preset preserves structured
+parameters instead of reducing every tool to a single string argument.
+Provider adapters must support function/tool calls.
 
 `new_react_agent` creates a text-based MRKL/ReAct agent around an
 `llms.CompletionModel`. Its prompt lists registered tools and prior
@@ -38,11 +39,14 @@ executor with `chains.call` to load prior turns and save the latest question
 and answer. The constructor accepts the same prompt, byte-limit, and model-call
 options as `new_react_agent`.
 
-`initialize_agent` constructs either preset and its executor in one call. Use
-`AgentType.react` or `AgentType.conversational_react`, provide `ReactOptions`
-for the prompt and model, then `ExecutorOptions` for iteration limits, memory,
-callbacks, and executor call defaults. The V enum keeps supported agent types
-explicit at compile time.
+`initialize_agent` constructs either text-based preset and its executor in one
+call. Use `AgentType.react` or `AgentType.conversational_react`, provide
+`ReactOptions` for the prompt and model, then `ExecutorOptions` for iteration
+limits, memory, callbacks, and executor call defaults. `initialize_tool_agent`
+does the same for the chat-model presets `AgentType.openai_functions` and
+`AgentType.tool_calling` with `ToolCallingAgentOptions`. Each initializer
+rejects agent types that belong to the other model contract. The V enum keeps
+supported agent types explicit at compile time.
 
 Executors implement `chains.Chain`. Pass one to `chains.call` to integrate its
 optional memory through the shared chain lifecycle. Inputs must be strings.
@@ -51,13 +55,17 @@ agent can recover. Cancellation is checked between planning and tool calls.
 Callbacks receive agent actions/finishes and tool start/end/error events.
 
 Set `return_intermediate_steps` to add an `intermediate_steps` JSON value to
-the result. Set `handle_parsing_errors` to keep a run alive when a plan call
+the result. Set `handle_parsing_errors` to keep a run alive when any plan call
 fails, for example when model text matches neither an action nor a final
 answer. The executor records the failure as a bounded `_invalid_output` step
 with an observation that asks for one Action and Action Input, or one Final
-Answer, and plans again. Each recovery spends one iteration, so a model that
-never produces valid output still ends with the iteration-limit error. The
-default is off, and plan errors fail the call immediately.
+Answer, and plans again. For upstream-style typed recovery, set
+`parser_error_handler` instead: `ParseError` values raised by the ReAct and
+tool-calling parsers are then recoverable, with an optional custom formatter
+created through `new_parser_error_handler`, while transport and tool errors
+still fail the run. Each recovery spends one iteration, so a model that never
+produces valid output still ends with the iteration-limit error. Both options
+default to off, and unrecovered plan errors fail the call immediately.
 
 Agent setup remains explicit; there is no automatic tool
 discovery. Tests use deterministic fake agents, models, and tools; no provider

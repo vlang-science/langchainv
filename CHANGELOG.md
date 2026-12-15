@@ -8,6 +8,10 @@ uses conventional commit prefixes in its history.
 
 ### Added
 
+- `agents`: typed `ParseError` output from the ReAct and tool-calling parsers,
+  formatter-based `ParserErrorHandler` recovery in `Executor` and
+  `StatefulExecutor`, and `initialize_tool_agent` for the OpenAI functions and
+  tool-calling presets.
 - `llms/anthropic`: server-side tool definitions for web search, web fetch,
   code execution, and computer use through typed
   `provider_options['server_tools']` options, with bounded parsing of server

@@ -349,3 +349,66 @@ fn test_tool_calling_agent_executor_rejects_missing_inputs_without_model_call() 
 	}
 	assert false, 'expected missing input validation to fail'
 }
+
+fn test_tool_calling_agent_reports_nameless_tool_call_as_parse_error() {
+	mut state := &FixtureModelState{
+		responses: [llms.Response{
+			choices: [llms.Choice{
+				tool_calls: [schema.ToolCall{
+					id:            'broken-call'
+					call_type:     'function'
+					function_call: schema.FunctionCall{
+						name:      ''
+						arguments: '{}'
+					}
+				}]
+			}]
+		}]
+	}
+	agent := new_tool_calling_agent(FixtureModel{
+		state: state
+	}, [ToolCallingEchoTool{}], ToolCallingAgentOptions{
+		input_keys: ['question']
+	}) or { panic(err) }
+	mut ctx := context.background()
+	agent.plan(mut ctx, [], {
+		'question': 'hello'
+	}, llms.CallOptions{}) or {
+		assert err is ParseError
+		assert err.msg().contains('without a function name')
+		return
+	}
+	assert false, 'expected a nameless tool call to be a parse error'
+}
+
+fn test_tool_calling_agent_reports_invalid_arguments_as_parse_error() {
+	mut state := &FixtureModelState{
+		responses: [llms.Response{
+			choices: [llms.Choice{
+				tool_calls: [schema.ToolCall{
+					id:            'bad-args'
+					call_type:     'function'
+					function_call: schema.FunctionCall{
+						name:      'echo'
+						arguments: 'not json'
+					}
+				}]
+			}]
+		}]
+	}
+	agent := new_tool_calling_agent(FixtureModel{
+		state: state
+	}, [ToolCallingEchoTool{}], ToolCallingAgentOptions{
+		input_keys:             ['question']
+		strict_tool_validation: true
+	}) or { panic(err) }
+	mut ctx := context.background()
+	agent.plan(mut ctx, [], {
+		'question': 'hello'
+	}, llms.CallOptions{}) or {
+		assert err is ParseError
+		assert err.msg().contains('must be valid JSON')
+		return
+	}
+	assert false, 'expected invalid tool arguments to be a parse error'
+}

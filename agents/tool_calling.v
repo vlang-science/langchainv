@@ -145,7 +145,9 @@ pub fn (agent ToolCallingAgent) plan(mut ctx context.Context, steps []schema.Age
 		return error('tool-calling model request failed: ${err.msg()}')
 	}
 	if response.choices.len == 0 {
-		return error('tool-calling model returned no choices')
+		return ParseError{
+			message: 'tool-calling model returned no choices'
+		}
 	}
 	choice := response.choices[0]
 	mut specs_by_name := map[string]tools.ToolSpec{}
@@ -158,7 +160,9 @@ pub fn (agent ToolCallingAgent) plan(mut ctx context.Context, steps []schema.Age
 		group := 'agent-round-${steps.len}'
 		for call in choice.tool_calls {
 			if call.function_call.name.trim_space() == '' {
-				return error('model returned a tool call without a function name')
+				return ParseError{
+					message: 'model returned a tool call without a function name'
+				}
 			}
 			normalized_args := normalize_function_input(call.function_call.arguments)
 			if agent.strict_tool_validation {
@@ -183,7 +187,9 @@ pub fn (agent ToolCallingAgent) plan(mut ctx context.Context, steps []schema.Age
 	}
 	if function_call := choice.function_call {
 		if function_call.name.trim_space() == '' {
-			return error('model returned a function call without a function name')
+			return ParseError{
+				message: 'model returned a function call without a function name'
+			}
 		}
 		normalized_args := normalize_function_input(function_call.arguments)
 		if agent.strict_tool_validation {
@@ -216,7 +222,9 @@ pub fn (agent ToolCallingAgent) plan(mut ctx context.Context, steps []schema.Age
 // declared in ToolSpec.parameters when strict_tool_validation is enabled.
 pub fn validate_tool_call_arguments(spec tools.ToolSpec, raw_args string) ! {
 	decoded_args := json2.decode[json2.Any](raw_args, json2.DecoderOptions{}) or {
-		return error('tool `${spec.name}` arguments must be valid JSON: ${err.msg()}')
+		return ParseError{
+			message: 'tool `${spec.name}` arguments must be valid JSON: ${err.msg()}'
+		}
 	}
 	params_map := spec.parameters.as_map()
 	if params_map.len == 0 {
@@ -224,7 +232,9 @@ pub fn validate_tool_call_arguments(spec tools.ToolSpec, raw_args string) ! {
 	}
 	def := definition_from_json_any(spec.parameters)!
 	def.validate_instance(decoded_args) or {
-		return error('tool `${spec.name}` argument schema validation failed: ${err.msg()}')
+		return ParseError{
+			message: 'tool `${spec.name}` argument schema validation failed: ${err.msg()}'
+		}
 	}
 }
 
