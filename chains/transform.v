@@ -11,7 +11,7 @@ pub type TransformFunc = fn (mut context.Context, map[string]json2.Any) !map[str
 // TransformChain adapts a V function to the Chain interface.
 pub struct TransformChain {
 pub mut:
-	transform    TransformFunc
+	transform    TransformFunc @[required]
 	memory_store ?schema.Memory
 pub:
 	input_variables  []string

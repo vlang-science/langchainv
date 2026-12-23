@@ -13,7 +13,7 @@ fn test_text_loader_reads_document_and_source() {
 	documents := loader.load(mut ctx) or { panic(err) }
 	assert documents.len == 1
 	assert documents[0].page_content == 'Hello from LangChainV.\n'
-	assert documents[0].metadata['source'].str() == fixture_path()
+	assert (documents[0].metadata['source'] or { panic('missing source') }).str() == fixture_path()
 }
 
 fn test_text_loader_rejects_oversized_file() {
