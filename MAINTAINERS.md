@@ -33,10 +33,10 @@ This document defines the ownership, triage/review SLA, release cadence, and CI 
   LLM API calls in CI.
 - **Test Execution:** Sequential single-package `v -no-parallel -cc gcc test` via `bin/test`
   locally (under `systemd-run` 2 GiB cap) and bounded matrix groups in GitHub Actions
-  (`scripts/check_ci_coverage.py`).
+  (`scripts/check_ci_coverage.vsh`).
 - **Gates:**
   - `Danger PR checks`: linked issue policy + fork-safe PR hygiene (`dangerfile.test.mjs`).
-  - `V Lint Gate`: `scripts/audit_public_docs.py --summary` (`missing_public_docs=0`),
+  - `V Lint Gate`: `scripts/audit_public_docs.vsh --summary` (`missing_public_docs=0`),
     `v fmt -verify`, `v check-md -hide-warnings`, `bash -n bin/test`.
-  - `CI Gate`: package test matrix, `scripts/check_ci_coverage.py`, and standalone offline
+  - `CI Gate`: package test matrix, `scripts/check_ci_coverage.vsh`, and standalone offline
     examples.

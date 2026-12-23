@@ -22,7 +22,7 @@ permissions:
 jobs:
   lint:
     name: V Lint Gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout LangChainV
@@ -31,19 +31,19 @@ jobs:
           persist-credentials: false
           path: langchainv
 
+      - name: Setup V
+        uses: vlang/setup-v@39e85ebb450a46c4411a8c23f3fd241e354bdc62
+        with:
+          version: d2b01321dec1f438454c0f9cd3c19784381e1564
+
       - name: Audit public documentation
-        run: python3 langchainv/scripts/audit_public_docs.py --root langchainv --summary
+        run: v run langchainv/scripts/audit_public_docs.vsh --root langchainv --summary
 
       - name: Check test runner syntax
         run: bash -n langchainv/bin/test
 
       - name: Check CI package coverage
-        run: python3 langchainv/scripts/check_ci_coverage.py
-
-      - name: Setup V
-        uses: vlang/setup-v@39e85ebb450a46c4411a8c23f3fd241e354bdc62
-        with:
-          version: 60dc7622e6bc12996707172281b0e2dc8ee8445a
+        run: v run langchainv/scripts/check_ci_coverage.vsh
 
       - name: Setup LangChainV module
         run: |
@@ -52,7 +52,7 @@ jobs:
 
       - name: Check V formatting
         run: |
-          mapfile -t v_files < <(git -C ~/.vmodules/langchainv ls-files '*.v')
+          mapfile -t v_files < <(git -C ~/.vmodules/langchainv ls-files '*.v' '*.vsh')
           for i in "${!v_files[@]}"; do
             v_files[i]="./langchainv/${v_files[i]}"
           done

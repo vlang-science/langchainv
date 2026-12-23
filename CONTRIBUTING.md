@@ -77,6 +77,6 @@ For a first contribution, see the open [`good first issue` list](https://github.
   establish full upstream parity.
 - Link the issue being addressed (`Closes #N`, `Fixes #N`, `Resolves #N`, or
   `Refs #N`) in the PR description for DangerJS, and report exact validation
-  commands (`bash bin/test`, `python3 scripts/audit_public_docs.py --summary`,
-  `python3 scripts/check_ci_coverage.py`). CI runs the complete package matrix
+  commands (`bash bin/test`, `v run scripts/audit_public_docs.vsh --summary`,
+  `v run scripts/check_ci_coverage.vsh`). CI runs the complete package matrix
   and compiles the Markdown examples in the tutorials.

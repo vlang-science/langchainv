@@ -112,7 +112,7 @@ fn test_generate_content_encodes_json_schema_response_format() {
 	}) or { panic(err) }
 	body := state.requests[0].body
 	response_format := response_format_from_request(body)
-	assert response_format['type'].str() == 'json_schema'
+	assert (response_format['type'] or { panic('missing type') }).str() == 'json_schema'
 	assert body.contains('"name":"answer"')
 	assert body.contains('"description":"A short answer"')
 	assert body.contains('"strict":true')
@@ -131,7 +131,7 @@ fn test_client_accepts_json_object_response_format() {
 		panic(err)
 	}
 	response_format := response_format_from_request(state.requests[0].body)
-	assert response_format['type'].str() == 'json_object'
+	assert (response_format['type'] or { panic('missing type') }).str() == 'json_object'
 }
 
 fn test_generate_content_streams_configured_json_schema_response_format() {
@@ -146,7 +146,7 @@ fn test_generate_content_streams_configured_json_schema_response_format() {
 	}) or { panic(err) }
 	body := state.requests[0].body
 	response_format := response_format_from_request(body)
-	assert response_format['type'].str() == 'json_schema'
+	assert (response_format['type'] or { panic('missing type') }).str() == 'json_schema'
 	assert body.contains('"stream":true')
 }
 
