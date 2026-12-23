@@ -16,8 +16,8 @@ Closes #
 
 ## Verification Checklist
 - [ ] `v fmt -verify` passes on changed `.v` files
-- [ ] `python3 scripts/audit_public_docs.py --summary` reports `missing_public_docs=0`
-- [ ] `python3 scripts/check_ci_coverage.py` and `python3 scripts/check_provider_catalog.py` pass
+- [ ] `v run scripts/audit_public_docs.vsh --summary` reports `missing_public_docs=0`
+- [ ] `v run scripts/check_ci_coverage.vsh` and `v run scripts/check_provider_catalog.vsh` pass
 - [ ] Scoped / sequential package tests (`./bin/test`) pass locally with offline fixtures
 - [ ] `v check-md -hide-warnings` passes on modified Markdown files
 - [ ] `node --test .github/danger/dangerfile.test.mjs` passes

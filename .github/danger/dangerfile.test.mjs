@@ -128,7 +128,7 @@ test('warns when non-test .v files change without *_test.v', () => {
 		}
 	);
 	assert.ok(resMissingTest.warnings.some((w) => w.includes('*_test.v')));
-	assert.ok(resMissingTest.messages.some((m) => m.includes('scripts/audit_public_docs.py --summary')));
+	assert.ok(resMissingTest.messages.some((m) => m.includes('scripts/audit_public_docs.vsh --summary')));
 });
 
 test('dangerfile.js stays fork-safe without child_process or PR head file reads', () => {

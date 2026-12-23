@@ -29,7 +29,7 @@ check-md:
 	cd "$(VMODULES_PARENT)" && VJOBS=1 $(V) -no-parallel -cc gcc check-md -hide-warnings -skip-line-length-check ./langchainv
 
 audit-docs:
-	python3 scripts/audit_public_docs.py --root . --summary
+	v run scripts/audit_public_docs.vsh --root . --summary
 
 danger-test:
 	node --test .github/danger/dangerfile.test.mjs

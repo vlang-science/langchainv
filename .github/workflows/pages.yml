@@ -9,7 +9,7 @@ on:
       - 'README.md'
       - '**/README.md'
       - 'v.mod'
-      - 'scripts/check_provider_catalog.py'
+      - 'scripts/check_provider_catalog.vsh'
       - '.github/workflows/pages.yml'
   pull_request:
     paths:
@@ -18,7 +18,7 @@ on:
       - 'README.md'
       - '**/README.md'
       - 'v.mod'
-      - 'scripts/check_provider_catalog.py'
+      - 'scripts/check_provider_catalog.vsh'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -27,7 +27,7 @@ permissions:
 
 env:
   VJOBS: '2'
-  V_COMPILER_REF: 60dc7622e6bc12996707172281b0e2dc8ee8445a
+  V_COMPILER_REF: d2b01321dec1f438454c0f9cd3c19784381e1564
 
 concurrency:
   group: pages-${{ github.event.pull_request.number || github.ref }}
@@ -55,7 +55,7 @@ jobs:
           cd langchainv
           v doc -f html -m -readme -no-timestamp -o _api_docs .
       - name: Check provider catalog
-        run: python3 langchainv/scripts/check_provider_catalog.py
+        run: v run langchainv/scripts/check_provider_catalog.vsh
       - name: Check generated API reference
         run: |
           test -s langchainv/_api_docs/index.html
