@@ -108,7 +108,7 @@ pub fn (handler LogHandler) retriever_start(mut ctx context.Context, query strin
 
 // retriever_end prints documents returned for a search query.
 pub fn (handler LogHandler) retriever_end(mut ctx context.Context, query string, documents []schema.Document) {
-	println('Exiting retriever with documents for query: ${documents} ${one_line(query)}')
+	println('Exiting retriever with documents for query: ${format_documents(documents)} ${one_line(query)}')
 }
 
 // streaming_chunk prints a streaming payload as text.
@@ -135,6 +135,14 @@ fn format_values(values map[string]json2.Any) string {
 		entries << '"${one_line(key)}" : "${one_line(value.str())}"'
 	}
 	return entries.join(', ')
+}
+
+fn format_documents(documents []schema.Document) string {
+	mut entries := []string{cap: documents.len}
+	for doc in documents {
+		entries << '"${one_line(doc.page_content)}"'
+	}
+	return '[${entries.join(', ')}]'
 }
 
 fn one_line(value string) string {

@@ -34,7 +34,7 @@ jobs:
       - name: Setup V
         uses: vlang/setup-v@39e85ebb450a46c4411a8c23f3fd241e354bdc62
         with:
-          version: d2b01321dec1f438454c0f9cd3c19784381e1564
+          version: d339825c9603448b2cbff630078ffc2b746d5269
 
       - name: Audit public documentation
         run: v run langchainv/scripts/audit_public_docs.vsh --root langchainv --summary
