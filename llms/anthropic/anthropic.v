@@ -8,6 +8,7 @@ import langchainv.callbacks
 import langchainv.httputil
 import langchainv.llms
 import langchainv.schema
+import x.secret
 
 const default_base_url = 'https://api.anthropic.com/v1'
 const default_model = 'claude-sonnet-4-6'
@@ -18,7 +19,7 @@ const max_reasoning_bytes = 1024 * 1024
 
 // Client implements Anthropic Messages over the bounded injectable transport.
 pub struct Client {
-	api_key     string
+	api_key     secret.Secret
 	http_client httputil.HTTPClient
 pub:
 	base_url string = default_base_url
@@ -127,7 +128,7 @@ pub fn new_client_with_options(api_key string, http_client httputil.HTTPClient, 
 		return error('Anthropic base URL and model must not be empty')
 	}
 	return Client{
-		api_key:     api_key
+		api_key:     secret.new(api_key)
 		http_client: http_client
 		base_url:    options.base_url.trim_space().trim_right('/')
 		model:       options.model.trim_space()
@@ -184,7 +185,7 @@ fn (client Client) generate_content_request(mut ctx context.Context, messages []
 		method:  .post
 		url:     '${client.base_url}/messages'
 		headers: {
-			'x-api-key':         client.api_key
+			'x-api-key':         secret.reveal(client.api_key)
 			'anthropic-version': '2023-06-01'
 			'Content-Type':      'application/json'
 			'Accept':            'application/json'
@@ -333,7 +334,7 @@ fn (client Client) generate_stream(mut ctx context.Context, request map[string]j
 		method:  .post
 		url:     '${client.base_url}/messages'
 		headers: {
-			'x-api-key':         client.api_key
+			'x-api-key':         secret.reveal(client.api_key)
 			'anthropic-version': '2023-06-01'
 			'Content-Type':      'application/json'
 			'Accept':            'text/event-stream'

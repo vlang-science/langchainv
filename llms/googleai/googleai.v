@@ -8,6 +8,7 @@ import langchainv.callbacks
 import langchainv.httputil
 import langchainv.llms
 import langchainv.schema
+import x.secret
 
 const default_base_url = 'https://generativelanguage.googleapis.com/v1beta'
 const default_model = 'gemini-3.6-flash'
@@ -70,7 +71,7 @@ struct GoogleStreamFunctionCall {
 
 // Client generates Gemini content with an injected bounded transport.
 pub struct Client {
-	api_key     string
+	api_key     secret.Secret
 	http_client httputil.HTTPClient
 pub:
 	base_url string = default_base_url
@@ -115,7 +116,7 @@ pub fn new_client_with_options(api_key string, http_client httputil.HTTPClient, 
 		return error('Google AI model must be a single model identifier')
 	}
 	return Client{
-		api_key:     api_key
+		api_key:     secret.new(api_key)
 		http_client: http_client
 		base_url:    base_url
 		model:       model
@@ -183,7 +184,7 @@ fn (client Client) generate_content_request(mut ctx context.Context, messages []
 		method:  .post
 		url:     '${client.base_url}/models/${model}:generateContent'
 		headers: {
-			'x-goog-api-key': client.api_key
+			'x-goog-api-key': secret.reveal(client.api_key)
 			'Content-Type':   'application/json'
 			'Accept':         'application/json'
 		}
@@ -271,7 +272,7 @@ pub fn (client Client) count_tokens(mut ctx context.Context, messages []schema.M
 		method:  .post
 		url:     '${client.base_url}/models/${resolved_model}:countTokens'
 		headers: {
-			'x-goog-api-key': client.api_key
+			'x-goog-api-key': secret.reveal(client.api_key)
 			'Content-Type':   'application/json'
 			'Accept':         'application/json'
 		}
@@ -382,7 +383,7 @@ fn (client Client) generate_stream(mut ctx context.Context, model string, body s
 		method:  .post
 		url:     '${client.base_url}/models/${model}:streamGenerateContent?alt=sse'
 		headers: {
-			'x-goog-api-key': client.api_key
+			'x-goog-api-key': secret.reveal(client.api_key)
 			'Content-Type':   'application/json'
 			'Accept':         'text/event-stream'
 		}

@@ -15,7 +15,7 @@ concurrency:
 
 env:
   VJOBS: '2'
-  V_COMPILER_REF: d2b01321dec1f438454c0f9cd3c19784381e1564
+  V_COMPILER_REF: d339825c9603448b2cbff630078ffc2b746d5269
 
 jobs:
   changes:

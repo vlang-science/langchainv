@@ -6,6 +6,7 @@ import json2
 import langchainv.httputil
 import langchainv.llms
 import langchainv.schema
+import x.secret
 
 const max_reasoning_bytes = 1024 * 1024
 const max_stream_output_items = 128
@@ -130,7 +131,7 @@ fn (client Client) generate_responses_content(mut ctx context.Context, messages 
 		method:  .post
 		url:     '${client.base_url}/responses'
 		headers: {
-			'Authorization': 'Bearer ${client.api_key}'
+			'Authorization': 'Bearer ${secret.reveal(client.api_key)}'
 			'Content-Type':  'application/json'
 			'Accept':        'application/json'
 		}
@@ -158,7 +159,7 @@ fn (client Client) generate_responses_stream(mut ctx context.Context, request ma
 	mut stream_request := request.clone()
 	stream_request['stream'] = json2.Any(true)
 	headers := {
-		'Authorization': 'Bearer ${client.api_key}'
+		'Authorization': 'Bearer ${secret.reveal(client.api_key)}'
 		'Content-Type':  'application/json'
 		'Accept':        'text/event-stream'
 	}

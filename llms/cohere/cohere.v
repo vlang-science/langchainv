@@ -7,6 +7,7 @@ import langchainv.callbacks
 import langchainv.httputil
 import langchainv.llms
 import langchainv.schema
+import x.secret
 
 const default_base_url = 'https://api.cohere.com/v2'
 const default_model = 'command-a-plus-05-2026'
@@ -14,7 +15,7 @@ const max_response_bytes = 16 * 1024 * 1024
 
 // Client implements Cohere Chat over the injectable bounded transport.
 pub struct Client {
-	api_key     string
+	api_key     secret.Secret
 	http_client httputil.HTTPClient
 pub:
 	base_url string = default_base_url
@@ -136,7 +137,7 @@ pub fn new_client_with_options(api_key string, http_client httputil.HTTPClient, 
 		return error('Cohere base URL and model must not be empty')
 	}
 	return Client{
-		api_key:     api_key
+		api_key:     secret.new(api_key)
 		http_client: http_client
 		base_url:    options.base_url.trim_space().trim_right('/')
 		model:       options.model.trim_space()
@@ -193,7 +194,7 @@ fn (client Client) generate_content_request(mut ctx context.Context, messages []
 		method:  .post
 		url:     '${client.base_url}/chat'
 		headers: {
-			'Authorization': 'Bearer ${client.api_key}'
+			'Authorization': 'Bearer ${secret.reveal(client.api_key)}'
 			'Content-Type':  'application/json'
 			'Accept':        'application/json'
 		}
@@ -338,7 +339,7 @@ fn (client Client) generate_stream(mut ctx context.Context, request map[string]j
 		method:  .post
 		url:     '${client.base_url}/chat'
 		headers: {
-			'Authorization': 'Bearer ${client.api_key}'
+			'Authorization': 'Bearer ${secret.reveal(client.api_key)}'
 			'Content-Type':  'application/json'
 			'Accept':        'text/event-stream'
 		}

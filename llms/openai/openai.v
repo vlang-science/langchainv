@@ -9,6 +9,7 @@ import langchainv.callbacks
 import langchainv.httputil
 import langchainv.llms
 import langchainv.schema
+import x.secret
 
 const default_base_url = 'https://api.openai.com/v1'
 const default_model = 'gpt-4o-mini'
@@ -24,7 +25,7 @@ pub enum API {
 
 // Client implements chat generation over the injectable bounded HTTP transport.
 pub struct Client {
-	api_key         string
+	api_key         secret.Secret
 	http_client     httputil.HTTPClient
 	api             API
 	response_format ?ResponseFormat
@@ -165,7 +166,7 @@ pub fn new_client_with_options(api_key string, http_client httputil.HTTPClient, 
 	}
 	validate_response_format(options.response_format)!
 	return Client{
-		api_key:         api_key
+		api_key:         secret.new(api_key)
 		http_client:     http_client
 		api:             options.api
 		response_format: options.response_format
@@ -239,7 +240,7 @@ fn (client Client) generate_chat_content(mut ctx context.Context, messages []sch
 		method:  .post
 		url:     '${client.base_url}/chat/completions'
 		headers: {
-			'Authorization': 'Bearer ${client.api_key}'
+			'Authorization': 'Bearer ${secret.reveal(client.api_key)}'
 			'Content-Type':  'application/json'
 			'Accept':        'application/json'
 		}
@@ -290,7 +291,7 @@ fn (client Client) generate_stream(mut ctx context.Context, request map[string]j
 		'include_usage': json2.Any(true)
 	})
 	headers := {
-		'Authorization': 'Bearer ${client.api_key}'
+		'Authorization': 'Bearer ${secret.reveal(client.api_key)}'
 		'Content-Type':  'application/json'
 		'Accept':        'text/event-stream'
 	}

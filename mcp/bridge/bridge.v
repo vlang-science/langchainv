@@ -112,6 +112,16 @@ pub fn (mut bridge LangChainMCPServer) handle_http_request(req http.Request) htt
 	return bridge.server.handle_http_request(req)
 }
 
+// set_server_card validates and publishes a static MCP Server Card on `/mcp/server-card`.
+pub fn (mut bridge LangChainMCPServer) set_server_card(card mcp.ServerCard) ! {
+	bridge.server.set_server_card(card)!
+}
+
+// server_card_json returns the JSON representation of the configured Server Card.
+pub fn (bridge &LangChainMCPServer) server_card_json() string {
+	return bridge.server.server_card_json()
+}
+
 // ClientSession wraps an initialized vlib/mcp Client.
 @[heap]
 pub struct ClientSession {
@@ -136,9 +146,41 @@ pub fn (mut bridge LangChainMCPServer) connect_in_process(client_name string, cl
 	}
 }
 
+// connect_in_process_2026 creates a stateless MCP 2026-07-28 ClientSession wired directly to a LangChainMCPServer.
+pub fn (mut bridge LangChainMCPServer) connect_in_process_2026(client_name string, client_version string) &ClientSession {
+	mut transport := &InProcessHTTPTransport{
+		bridge:         &bridge
+		stateless_2026: true
+	}
+	client := mcp.new_client(transport, mcp.ClientConfig{
+		protocol_version: mcp.protocol_version_2026_07_28
+		stateless_2026:   true
+		client_info:      mcp.Implementation{
+			name:    client_name
+			version: client_version
+		}
+	})
+	return &ClientSession{
+		client: client
+	}
+}
+
 // connect_http creates a ClientSession connected to a Streamable HTTP MCP endpoint.
 pub fn connect_http(url string, client_name string, client_version string) !&ClientSession {
 	client := mcp.connect_http(url, mcp.ClientConfig{
+		client_info: mcp.Implementation{
+			name:    client_name
+			version: client_version
+		}
+	})!
+	return &ClientSession{
+		client: client
+	}
+}
+
+// connect_2026_http creates a stateless MCP 2026-07-28 ClientSession over Streamable HTTP.
+pub fn connect_2026_http(url string, client_name string, client_version string) !&ClientSession {
+	client := mcp.connect_2026(url, mcp.ClientConfig{
 		client_info: mcp.Implementation{
 			name:    client_name
 			version: client_version
@@ -175,6 +217,39 @@ pub fn (mut session ClientSession) list_tools_json() !string {
 		return error('MCP tools/list failed (${resp.error.code}): ${resp.error.message}')
 	}
 	return resp.result
+}
+
+// server_discover queries the MCP 2026-07-28 `server/discover` endpoint and returns raw JSON.
+pub fn (mut session ClientSession) server_discover() !string {
+	resp := session.client.request_message('server/discover', mcp.empty_object)!
+	if resp.error.code != 0 {
+		return error('MCP server/discover failed (${resp.error.code}): ${resp.error.message}')
+	}
+	return resp.result
+}
+
+// discover_tools lists tools from the MCP server and adapts each one into a LangChainV `tools.Tool`.
+pub fn (mut session ClientSession) discover_tools() ![]tools.Tool {
+	raw := session.list_tools_json()!
+	root := (json2.decode[json2.Any](raw, json2.DecoderOptions{}) or {
+		return error('invalid MCP tools/list JSON: ${err.msg()}')
+	}).as_map()
+	tool_list := (root['tools'] or { return []tools.Tool{} }).as_array()
+	mut out := []tools.Tool{cap: tool_list.len}
+	for entry in tool_list {
+		obj := entry.as_map()
+		name := (obj['name'] or { continue }).str()
+		desc := (obj['description'] or { json2.Any('') }).str()
+		schema_val := obj['inputSchema'] or {
+			json2.Any({
+				'type':       json2.Any('object')
+				'properties': json2.Any(map[string]json2.Any{})
+			})
+		}
+		adapter := new_mcp_tool_adapter(session, name, desc, schema_val)!
+		out << tools.Tool(adapter)
+	}
+	return out
 }
 
 struct ReadResourceParams {
@@ -277,11 +352,12 @@ pub fn (adapter MCPToolAdapter) call(mut ctx context.Context, input string) !str
 // via handle_http_request without opening network sockets.
 pub struct InProcessHTTPTransport {
 pub mut:
-	bridge     &LangChainMCPServer
-	http_path  string = '/mcp'
-	session_id string
-	responses  []string
-	closed     bool
+	bridge         &LangChainMCPServer
+	http_path      string = '/mcp'
+	stateless_2026 bool
+	session_id     string
+	responses      []string
+	closed         bool
 }
 
 // send dispatches one JSON-RPC message to the in-process MCP HTTP handler.
@@ -293,7 +369,28 @@ pub fn (mut transport InProcessHTTPTransport) send(message string) ! {
 		http.CommonHeader.content_type: 'application/json'
 		http.CommonHeader.accept:       'application/json, text/event-stream'
 	})
-	if transport.session_id != '' {
+	if transport.stateless_2026 {
+		header.add_custom('MCP-Protocol-Version', mcp.protocol_version_2026_07_28) or {}
+		req_msg := mcp.decode_request(message) or { mcp.Request{} }
+		if req_msg.method != '' {
+			header.add_custom('Mcp-Method', req_msg.method) or {}
+			if req_msg.method in ['tools/call', 'prompts/get'] {
+				p := json2.decode[json2.Any](req_msg.params) or {
+					json2.Any(map[string]json2.Any{})
+				}
+				if name_val := p.as_map()['name'] {
+					header.add_custom('Mcp-Name', name_val.str()) or {}
+				}
+			} else if req_msg.method == 'resources/read' {
+				p := json2.decode[json2.Any](req_msg.params) or {
+					json2.Any(map[string]json2.Any{})
+				}
+				if uri_val := p.as_map()['uri'] {
+					header.add_custom('Mcp-Name', uri_val.str()) or {}
+				}
+			}
+		}
+	} else if transport.session_id != '' {
 		header.add_custom('MCP-Session-Id', transport.session_id) or {}
 	}
 	req := http.Request{
@@ -303,9 +400,11 @@ pub fn (mut transport InProcessHTTPTransport) send(message string) ! {
 		data:   message
 	}
 	resp := transport.bridge.handle_http_request(req)
-	if sid := resp.header.get_custom('MCP-Session-Id') {
-		if sid != '' {
-			transport.session_id = sid
+	if !transport.stateless_2026 {
+		if sid := resp.header.get_custom('MCP-Session-Id') {
+			if sid != '' {
+				transport.session_id = sid
+			}
 		}
 	}
 	body := resp.body.trim_space()

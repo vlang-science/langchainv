@@ -4,6 +4,8 @@ import context
 import json2
 import langchainv.schema
 import langchainv.tools
+import mcp
+import net.http
 
 struct UpperTool {}
 
@@ -68,4 +70,51 @@ fn test_mcp_bridge_rejects_empty_tool_name_and_bad_json() {
 		return
 	}
 	assert false, 'expected empty tool name to fail'
+}
+
+fn test_mcp_bridge_2026_stateless_discover_tools_and_server_card() {
+	mut server := new_server_bridge(name: 'lc-stateless', version: '0.2.0')
+	server.register_tool(UpperTool{}) or { panic(err) }
+	server.set_server_card(mcp.ServerCard{
+		schema:      mcp.server_card_schema_url
+		name:        'io.github.vlang-science/langchainv'
+		version:     '0.2.0'
+		description: 'LangChainV MCP tool server bridge.'
+		remotes:     [
+			mcp.ServerCardRemote{
+				type_:                       'streamable-http'
+				url:                         '{endpoint}/mcp'
+				supported_protocol_versions: [
+					mcp.protocol_version_2025_11_25,
+					mcp.protocol_version_2026_07_28,
+				]
+			},
+		]
+	}) or { panic(err) }
+	assert server.server_card_json().contains('io.github.vlang-science/langchainv')
+
+	card_resp := server.handle_http_request(http.Request{
+		method: .get
+		url:    '/mcp/server-card'
+		header: http.new_header_from_map({
+			http.CommonHeader.accept: 'application/json'
+		})
+	})
+	assert card_resp.status_code == 200
+	assert card_resp.body.contains('io.github.vlang-science/langchainv')
+
+	mut session26 := server.connect_in_process_2026('lc-client-2026', '0.2.0')
+	defer {
+		session26.close()
+	}
+	disc := session26.server_discover() or { panic(err) }
+	assert disc.contains('2026-07-28')
+
+	discovered := session26.discover_tools() or { panic(err) }
+	assert discovered.len == 1
+	assert discovered[0].spec().name == 'upper'
+
+	mut ctx := context.background()
+	result := discovered[0].call(mut ctx, '{"text":"stateless mcp"}') or { panic(err) }
+	assert result == 'STATELESS MCP'
 }
