@@ -14,7 +14,7 @@ import langchainv.tools
 pub struct ServerBridgeConfig {
 pub:
 	name         string = 'langchainv-mcp-server'
-	version      string = '0.2.0'
+	version      string = '0.3.0'
 	instructions string
 	http_path    string = '/mcp'
 }
@@ -37,7 +37,7 @@ pub fn new_server_bridge(config ServerBridgeConfig) LangChainMCPServer {
 				config.name
 			}
 			version:      if config.version.trim_space() == '' {
-				'0.2.0'
+				'0.3.0'
 			} else {
 				config.version
 			}

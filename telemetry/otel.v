@@ -81,7 +81,7 @@ pub:
 pub struct TracerConfig {
 pub:
 	service_name    string = 'langchainv'
-	service_version string = '0.2.0'
+	service_version string = '0.3.0'
 	max_spans       int    = default_max_spans
 	redact_secrets  bool   = true
 }
@@ -124,7 +124,7 @@ pub fn new_tracer(config TracerConfig) !Tracer {
 					config.service_name
 				}
 				service_version: if config.service_version.trim_space() == '' {
-					'0.2.0'
+					'0.3.0'
 				} else {
 					config.service_version
 				}
