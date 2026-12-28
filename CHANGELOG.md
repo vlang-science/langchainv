@@ -6,8 +6,12 @@ uses conventional commit prefixes in its history.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Added
 
+- `v-master` adoption: pinned V `0.5.3` master (`d339825c96`) and adopted `x.secret`,
+  MCP `2026-07-28` protocol support, `x.lsh`, and `x.httpreplay`.
 - `agents`: typed `ParseError` output from the ReAct and tool-calling parsers,
   formatter-based `ParserErrorHandler` recovery in `Executor` and
   `StatefulExecutor`, and `initialize_tool_agent` for the OpenAI functions and
@@ -35,6 +39,8 @@ uses conventional commit prefixes in its history.
 
 ### Changed
 
+- Migrated repository tooling scripts to V (`.vsh`) and removed legacy Jekyll site files in
+  favor of `docs/` markdown files and the published documentation site.
 - `textsplitter`: a `---` line after list or quote content is treated as a
   thematic break instead of a setext heading underline.
 

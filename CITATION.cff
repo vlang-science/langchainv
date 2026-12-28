@@ -7,8 +7,8 @@ authors:
     given-names: "Ulises Jeremias"
     alias: "ulises-jeremias"
   - name: "Vlang Science Contributors"
-version: 0.2.0
-date-released: 2026-12-11
+version: 0.3.0
+date-released: 2026-12-28
 license: MIT
 repository-code: "https://github.com/vlang-science/langchainv"
 url: "https://vlang-science.github.io/langchainv/"
