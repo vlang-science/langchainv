@@ -32,7 +32,7 @@ jobs:
           path: langchainv
 
       - name: Setup V
-        uses: vlang/setup-v@39e85ebb450a46c4411a8c23f3fd241e354bdc62
+        uses: vlang/setup-v@b3b98e362e93a348dfa80173074973183f8c0683
         with:
           version: d339825c9603448b2cbff630078ffc2b746d5269
 
